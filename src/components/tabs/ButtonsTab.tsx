@@ -42,13 +42,15 @@ type Status = { kind: 'idle' | 'ok' | 'error'; text: string }
 interface Props {
   connected: boolean
   demoMode?: boolean
+  /** Changes when a config was applied and the buttons must be read again. */
+  revision?: number
 }
 
 function defaultMapping(): Record<number, Assignment> {
   return Object.fromEntries(BUTTONS.map(b => [b.slot, { type: 'mouse', code: b.defaultCode }]))
 }
 
-export default function ButtonsTab({ connected, demoMode = false }: Props) {
+export default function ButtonsTab({ connected, demoMode = false, revision = 0 }: Props) {
   const { t } = useTranslation()
   const [mapping, setMapping] = useState<Record<number, Assignment>>(defaultMapping)
   const [busy, setBusy] = useState(false)
@@ -78,7 +80,7 @@ export default function ButtonsTab({ connected, demoMode = false }: Props) {
         // Read-back is best-effort; keep the defaults if the device declines.
       })
     return () => { alive = false }
-  }, [connected, demoMode])
+  }, [connected, demoMode, revision])
 
   const controlsDisabled = busy || (!connected && !demoMode)
 

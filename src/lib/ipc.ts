@@ -11,7 +11,7 @@ export interface DeviceSettings {
   sleep: number
   full_power: number
   work_mode: number
-  rage_time: number
+  rage_time: number // 10 s units
   debounce: number
   dpi_led_mode: number // 0=off, 1=solid, 2=breathing
   dpi_led_brightness: number // 0-10 UI level
@@ -35,8 +35,15 @@ export interface HidDeviceInfo {
   manufacturer_string: string | null
 }
 
+export interface WindowsMouseSettings {
+  scroll_lines: number | null // null = one page per notch
+  pointer_speed: number // 1-20
+}
+
 export interface StatusInfo {
   connected: boolean
+  /** Receiver answers, mouse does not: resting or switched off. */
+  asleep: boolean
   battery_percent: number
   raw_status: string
   raw_battery: string
@@ -58,7 +65,7 @@ export const ipc = {
   setWorkMode: (mode: number) => invoke<void>('cmd_set_work_mode', { mode }),
   setDebounce: (ms: number) => invoke<void>('cmd_set_debounce', { ms }),
   setWorkingMode: (mode: number) => invoke<void>('cmd_set_working_mode', { mode }),
-  setRageTime: (seconds: number) => invoke<void>('cmd_set_rage_time', { seconds }),
+  setRageTime: (value: number) => invoke<void>('cmd_set_rage_time', { value }),
   setLongDistance: (enabled: boolean) => invoke<void>('cmd_set_long_distance', { enabled }),
   setFps20k: (enabled: boolean) => invoke<void>('cmd_set_fps20k', { enabled }),
   setReceiverLed: (mode: number) => invoke<void>('cmd_set_receiver_led', { mode }),
@@ -68,6 +75,9 @@ export const ipc = {
   setWaveformControl: (enabled: boolean) => invoke<void>('cmd_set_waveform_control', { enabled }),
   setMotionSync: (enabled: boolean) => invoke<void>('cmd_set_motion_sync', { enabled }),
   setAngle: (enabled: boolean, angle: number) => invoke<void>('cmd_set_angle', { enabled, angle }),
+  readWindowsMouse: () => invoke<WindowsMouseSettings>('cmd_read_windows_mouse'),
+  setScrollLines: (lines: number | null) => invoke<void>('cmd_set_scroll_lines', { lines }),
+  setPointerSpeed: (speed: number) => invoke<void>('cmd_set_pointer_speed', { speed }),
   listHidDevices: () => invoke<HidDeviceInfo[]>('cmd_list_hid_devices'),
   factoryReset: () => invoke<void>('cmd_factory_reset'),
   resetButtons: () => invoke<void>('cmd_reset_buttons'),

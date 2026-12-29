@@ -2,6 +2,53 @@
 
 All notable changes to the IPI STAY FLY Driver are documented in this file.
 
+## [1.6.0] - 2026-12-29
+
+### Added
+
+- **Configs.** Save the mouse's settings (DPI, performance, advanced, lighting,
+  buttons) under a name and switch between them.
+- **Automatic switching per game.** Finds installed games from Steam, Epic, Riot,
+  Ubisoft, GOG and Windows' own game list; any other exe can be chosen by hand.
+  An assigned game loads its config on start, and the previous settings return
+  afterwards. Works from the tray.
+- **Sensor angle window.** Shows the mouse at the chosen angle and can calibrate
+  it automatically from a few left/right swipes.
+- **Windows mouse settings.** Scroll wheel amount (lines or whole page) and
+  pointer speed can be changed in the Advanced tab. They change Windows, not
+  the mouse.
+
+### Changed
+
+- **New Performance tab.** Shows the mouse with polling rate, an estimated
+  remaining battery life and four sensor profiles (Power saving, Standard,
+  Competitive, Endgame). They replace the separate work mode, 20K FPS and full
+  power controls, which allowed contradictory combinations. Hovering a profile
+  shows exactly what it sets. Sleep timer, debounce, lift-off distance, angle snapping,
+  ripple control and motion sync moved to the Advanced tab, where every
+  switch now has an icon and a short explanation.
+- Lift-off distance now uses a slider with a stepper and a live illustration.
+  It snaps to the three heights the mouse supports (0.7, 1 and 2 mm).
+- Sleep timer is now picked from eight presets (30 s to 30 min) instead of a
+  slider.
+- Debounce time is now picked from seven presets (0 to 20 ms), and values below
+  4 ms ask for confirmation because they can cause double clicks.
+- Reworded unclear or misleading German translations.
+
+### Fixed
+
+- **Full power duration showed the wrong unit.** The mouse stores it in 10 s
+  units, so the option labelled "6s" was really 1 minute.
+- **Battery level no longer jumps up when the mouse goes idle.** It now only
+  rises while charging, and follows the official driver's voltage table up to
+  90 %. Above that it is stretched so 100 % means a full cell.
+- Keyboard keys assigned to a button other than the right one were stored in the
+  right button's memory.
+- A resting mouse is shown as "Resting" with its last battery level instead of
+  "Disconnected", and no longer causes read timeouts on every status check.
+- Leaving demo mode with a mouse connected kept showing the demo values instead
+  of loading the real settings.
+
 ## [1.5.1] - 2026-09-22
 
 ### Fixed

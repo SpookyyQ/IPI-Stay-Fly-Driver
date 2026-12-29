@@ -1546,13 +1546,15 @@ dependencies = [
 
 [[package]]
 name = "ipi-fly-driver"
-version = "1.5.1"
+version = "1.6.0"
 dependencies = [
  "hidapi",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
+ "windows-sys 0.52.0",
+ "winreg 0.52.0",
 ]
 
 [[package]]

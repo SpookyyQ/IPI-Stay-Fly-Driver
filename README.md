@@ -23,8 +23,10 @@ Support for more devices depends on community help. If you own a related mouse s
 - Four DPI stages from 50 to 42,000 DPI
 - Polling rates from 125 Hz up to 8,000 Hz
 - Sleep timer, debounce, lift-off distance and work mode controls
-- Advanced wireless and sensor behavior, including receiver LED, full power mode, long-distance mode and 20K FPS scan rate
+- Advanced wireless and sensor behavior, including receiver LED, long-distance mode, full power mode and 20K FPS scan rate
 - Hardware-free demo mode with a virtual mouse for exploring the UI
+- Saved configs with automatic switching per game
+- Sensor angle adjustment with automatic calibration
 - Simple selectable color themes
 - Multi-language interface with German, English, Spanish, Mexican Spanish, French, Italian, Polish, Portuguese and Simplified Chinese
 - No account, no cloud dependency, no telemetry
@@ -75,13 +77,13 @@ Configure four DPI stages and tune every stage in precise 50 DPI steps.
 
 ### Latency Control
 
-Adjust the performance profile, polling rate, debounce time, lift-off distance and motion options from one focused screen.
+Choose the polling rate and one of four sensor profiles (Power saving, Standard, Competitive, Endgame) and see a rough estimate of the remaining battery life.
 
 ![Performance settings screen](Pics/Performance.png)
 
 ### Device Behavior
 
-Control receiver LED behavior, high-power modes, long-distance mode, angle snapping and the 20K FPS sensor scan mode.
+Control sleep timer, debounce time, lift-off distance, motion options, receiver LED behavior, long-distance mode and the sensor angle.
 
 ![Advanced settings screen](Pics/advanced.png)
 

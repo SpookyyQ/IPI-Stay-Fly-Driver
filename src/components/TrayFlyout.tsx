@@ -6,6 +6,7 @@ import { ipc, StatusInfo } from '../lib/ipc'
 
 const EMPTY: StatusInfo = {
   connected: false,
+  asleep: false,
   battery_percent: 0,
   raw_status: '',
   raw_battery: '',
@@ -36,7 +37,7 @@ export default function TrayFlyout() {
         const s = await ipc.getStatus()
         if (alive) setStatus(s)
       } catch {
-        if (alive) setStatus(prev => ({ ...prev, connected: false }))
+        if (alive) setStatus(prev => ({ ...prev, connected: false, asleep: false }))
       }
     }
     poll()
@@ -51,7 +52,8 @@ export default function TrayFlyout() {
   }, [])
 
   const pct = Math.max(0, Math.min(100, status.battery_percent))
-  const connected = status.connected
+  // A resting mouse keeps showing its last known level.
+  const connected = status.connected || (status.asleep && pct > 0)
   const color = connected ? batteryColor(pct) : '#4b5563'
 
   const R = 23

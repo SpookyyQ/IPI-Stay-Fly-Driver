@@ -51,7 +51,7 @@ export default function HomeTab({ status, demoMode, onNavigate, onRefresh }: Pro
             <span className={`text-sm ${
               status.connected ? 'text-white/65' : 'text-white/30'
             }`}>
-              {demoMode ? t('home.demoMouse') : status.connected ? t('home.connected') : t('home.notConnected')}
+              {demoMode ? t('home.demoMouse') : status.connected ? t('home.connected') : status.asleep ? t('home.asleep') : t('home.notConnected')}
             </span>
           </div>
           {status.connected && (

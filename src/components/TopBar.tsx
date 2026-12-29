@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Minus, MonitorPlay, Square, X, Wifi, WifiOff } from 'lucide-react'
+import { Moon, Minus, MonitorPlay, Square, X, Wifi, WifiOff } from 'lucide-react'
 import { appWindow } from '@tauri-apps/api/window'
 import { StatusInfo } from '../lib/ipc'
 import ThemePicker from './ThemePicker'
@@ -46,13 +46,17 @@ export default function TopBar({
               <MonitorPlay size={15} className="text-accent" />
             ) : status.connected ? (
               <Wifi size={15} className="text-emerald-300" />
+            ) : status.asleep ? (
+              <Moon size={15} className="text-amber-300" />
             ) : (
               <WifiOff size={15} className="text-red-300" />
             )}
-            {demoMode ? t('topbar.demo') : status.connected ? t('topbar.connected') : t('topbar.disconnected')}
+            {demoMode ? t('topbar.demo') : status.connected ? t('topbar.connected') : status.asleep ? t('topbar.asleep') : t('topbar.disconnected')}
           </span>
 
         </div>
+
+        {!demoMode && status.asleep && <p className="text-xs text-white/55">{t('topbar.asleepHint')}</p>}
 
         {!status.connected && status.last_error && (
           <p className="max-w-[28vw] truncate text-xs text-red-200" title={status.last_error}>

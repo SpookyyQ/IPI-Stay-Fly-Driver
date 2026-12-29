@@ -9,6 +9,7 @@ import {
   Gauge,
   Home,
   Languages,
+  Layers,
   Mouse,
   SlidersHorizontal,
   Wand2,
@@ -17,7 +18,7 @@ import {
 import mouseImage from '../assets/fly-pro-top.png'
 import { StatusInfo } from '../lib/ipc'
 
-type Tab = 'home' | 'dpi' | 'performance' | 'buttons' | 'advanced' | 'other' | 'lightning'
+type Tab = 'home' | 'dpi' | 'performance' | 'buttons' | 'advanced' | 'other' | 'lightning' | 'configs'
 
 export type { Tab }
 
@@ -40,6 +41,7 @@ const navItems: { id: Tab; labelKey: string; icon: typeof Mouse }[] = [
   { id: 'lightning', labelKey: 'tabs.lightning', icon: Zap },
   { id: 'performance', labelKey: 'tabs.performance', icon: Gauge },
   { id: 'advanced', labelKey: 'tabs.advanced', icon: Wand2 },
+  { id: 'configs', labelKey: 'tabs.configs', icon: Layers },
   { id: 'other', labelKey: 'tabs.other', icon: Boxes },
 ]
 
@@ -76,7 +78,7 @@ export default function Sidebar({ activeTab, onTabChange, status }: Props) {
               <div className="flex items-center gap-2">
                 <img src={mouseImage} alt="" className="h-8 w-8 object-contain opacity-80" draggable={false} />
                 <p className="text-base font-semibold">IPI STAY FLY</p>
-                {status.connected && (
+                {(status.connected || (status.asleep && status.battery_percent > 0)) && (
                   <span
                     className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[.06] px-1.5 py-0.5 text-xs font-semibold text-white/80"
                     title={`${t('topbar.battery', 'Battery')}: ${status.battery_percent}%`}

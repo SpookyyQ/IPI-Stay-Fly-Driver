@@ -113,9 +113,12 @@ pub const ACTION_MOUSE: u8 = 0x01;
 /// Keyboard-key action category (category `0x05` in the button-slot write).
 pub const ACTION_KEYBOARD: u8 = 0x05;
 
-/// Macro-buffer block-write address used to stage a single key-press/release
-/// sequence before the button slot is pointed at category `ACTION_KEYBOARD`.
-const MACRO_BUFFER_ADDR: u8 = 0x20;
+/// Low byte of the key buffer that belongs to a button slot. Every button has its
+/// own 32 bytes from 0x0100 on (formula from the official web driver; the
+/// captured right button, the second slot, uses 0x0120).
+fn key_buffer_addr(slot: u8) -> u8 {
+    slot.saturating_sub(SLOT_LEFT) / 4 * 32
+}
 
 /// Build the macro-buffer write that stages a single keyboard key (press then
 /// release of `keycode`, no modifiers).
@@ -129,10 +132,10 @@ const MACRO_BUFFER_ADDR: u8 = 0x20;
 /// byte[7]/byte[10]=keycode, byte[8]/byte[11]=0x00 (inter-event delay),
 /// byte[12]=inner checksum `0x55 - sum(byte[5..=11])`, byte[15]=tail checksum
 /// `0xF1 - byte[2] - byte[3] - byte[4]`, byte[0]=global checksum.
-pub fn cmd_keyboard_macro(keycode: u8) -> [u8; FRAME_LEN] {
+pub fn cmd_keyboard_macro(slot: u8, keycode: u8) -> [u8; FRAME_LEN] {
     let mut f = [0u8; FRAME_LEN];
     f[2] = 0x01;
-    f[3] = MACRO_BUFFER_ADDR;
+    f[3] = key_buffer_addr(slot);
     f[4] = 0x08;
     f[5] = 0x02; // two events: key down, key up
     f[6] = 0x81; // key-down event tag
@@ -154,7 +157,7 @@ pub fn cmd_keyboard_macro(keycode: u8) -> [u8; FRAME_LEN] {
 /// at category `ACTION_KEYBOARD` with the keycode in the modifier byte.
 pub fn cmd_button_keyboard(slot: u8, keycode: u8) -> [[u8; FRAME_LEN]; 2] {
     [
-        cmd_keyboard_macro(keycode),
+        cmd_keyboard_macro(slot, keycode),
         cmd_button(slot, ACTION_KEYBOARD, 0x00, keycode),
     ]
 }
@@ -279,7 +282,7 @@ pub fn cmd_breathing_speed(speed: u8) -> [u8; FRAME_LEN] {
     build(f)
 }
 
-#[derive(serde::Deserialize, serde::Serialize, Clone, Copy, Debug)]
+#[derive(serde::Deserialize, serde::Serialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub enum PollingRate {
     #[serde(rename = "Hz125")]
@@ -339,7 +342,7 @@ fn cmd_polling_rate_with_encap(rate: PollingRate, encap: u8) -> [u8; FRAME_LEN] 
     build(f)
 }
 
-#[derive(serde::Deserialize, serde::Serialize, Clone, Copy, Debug)]
+#[derive(serde::Deserialize, serde::Serialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub enum Lod {
     #[serde(rename = "Mm07")]
@@ -422,13 +425,14 @@ pub fn cmd_working_mode(mode: u8) -> [u8; FRAME_LEN] {
     build(f)
 }
 
-/// Rage-time duration. ENCAP=0xB7. Raw seconds value.
+/// Rage-time duration. ENCAP=0xB7. Raw value in 10 s units: the official web
+/// driver labels 1 as 10 s, 6 as 1 min and 90 as 15 min.
 /// Verified values: 1, 3, 6, 12, 18, 36, 60, 90.
-pub fn cmd_rage_time(seconds: u8) -> [u8; FRAME_LEN] {
+pub fn cmd_rage_time(value: u8) -> [u8; FRAME_LEN] {
     let mut f = [0u8; FRAME_LEN];
     f[3] = 0xB7;
     f[4] = 0x02;
-    f[5] = seconds;
+    f[5] = value;
     build(f)
 }
 
@@ -798,21 +802,21 @@ mod tests {
     }
 
     #[test]
-    fn test_rage_time_1s()  { assert_eq!(cmd_rage_time(1),  hex("07 00 00 b7 02 01 54 00 00 00 00 00 00 00 00 38")); }
+    fn test_rage_time_raw_1()  { assert_eq!(cmd_rage_time(1),  hex("07 00 00 b7 02 01 54 00 00 00 00 00 00 00 00 38")); }
     #[test]
-    fn test_rage_time_3s()  { assert_eq!(cmd_rage_time(3),  hex("07 00 00 b7 02 03 52 00 00 00 00 00 00 00 00 38")); }
+    fn test_rage_time_raw_3()  { assert_eq!(cmd_rage_time(3),  hex("07 00 00 b7 02 03 52 00 00 00 00 00 00 00 00 38")); }
     #[test]
-    fn test_rage_time_6s()  { assert_eq!(cmd_rage_time(6),  hex("07 00 00 b7 02 06 4f 00 00 00 00 00 00 00 00 38")); }
+    fn test_rage_time_raw_6()  { assert_eq!(cmd_rage_time(6),  hex("07 00 00 b7 02 06 4f 00 00 00 00 00 00 00 00 38")); }
     #[test]
-    fn test_rage_time_12s() { assert_eq!(cmd_rage_time(12), hex("07 00 00 b7 02 0c 49 00 00 00 00 00 00 00 00 38")); }
+    fn test_rage_time_raw_12() { assert_eq!(cmd_rage_time(12), hex("07 00 00 b7 02 0c 49 00 00 00 00 00 00 00 00 38")); }
     #[test]
-    fn test_rage_time_18s() { assert_eq!(cmd_rage_time(18), hex("07 00 00 b7 02 12 43 00 00 00 00 00 00 00 00 38")); }
+    fn test_rage_time_raw_18() { assert_eq!(cmd_rage_time(18), hex("07 00 00 b7 02 12 43 00 00 00 00 00 00 00 00 38")); }
     #[test]
-    fn test_rage_time_36s() { assert_eq!(cmd_rage_time(36), hex("07 00 00 b7 02 24 31 00 00 00 00 00 00 00 00 38")); }
+    fn test_rage_time_raw_36() { assert_eq!(cmd_rage_time(36), hex("07 00 00 b7 02 24 31 00 00 00 00 00 00 00 00 38")); }
     #[test]
-    fn test_rage_time_60s() { assert_eq!(cmd_rage_time(60), hex("07 00 00 b7 02 3c 19 00 00 00 00 00 00 00 00 38")); }
+    fn test_rage_time_raw_60() { assert_eq!(cmd_rage_time(60), hex("07 00 00 b7 02 3c 19 00 00 00 00 00 00 00 00 38")); }
     #[test]
-    fn test_rage_time_90s() { assert_eq!(cmd_rage_time(90), hex("07 00 00 b7 02 5a fb 00 00 00 00 00 00 00 00 38")); }
+    fn test_rage_time_raw_90() { assert_eq!(cmd_rage_time(90), hex("07 00 00 b7 02 5a fb 00 00 00 00 00 00 00 00 38")); }
 
     #[test]
     fn test_long_distance_on() {

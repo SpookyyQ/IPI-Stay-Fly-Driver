@@ -2,7 +2,10 @@
 
 mod commands;
 mod device;
+mod games;
+mod profiles;
 mod protocol;
+mod winmouse;
 
 use tauri::{
     Manager, PhysicalPosition, SystemTray, SystemTrayEvent, WindowEvent,
@@ -39,6 +42,12 @@ fn show_main(app: &tauri::AppHandle) {
 
 fn main() {
     tauri::Builder::default()
+        .setup(|app| {
+            let dir = app.path_resolver().app_data_dir().ok_or("no app data folder")?;
+            app.manage(profiles::SharedStore::new(profiles::Store::load(dir.join("profiles.json"))));
+            profiles::start_watcher(app.handle());
+            Ok(())
+        })
         .system_tray(SystemTray::new())
         .on_system_tray_event(|app, event| match event {
             // Left click / double click brings the app back into focus.
@@ -100,6 +109,19 @@ fn main() {
             commands::cmd_raw,
             commands::cmd_show_main,
             commands::cmd_quit,
+            profiles::cmd_profiles,
+            profiles::cmd_profile_current,
+            profiles::cmd_profile_save,
+            profiles::cmd_profile_rename,
+            profiles::cmd_profile_delete,
+            profiles::cmd_profile_apply,
+            profiles::cmd_set_game_rule,
+            profiles::cmd_set_auto_switch,
+            profiles::cmd_list_games,
+            profiles::cmd_pick_game,
+            winmouse::cmd_read_windows_mouse,
+            winmouse::cmd_set_scroll_lines,
+            winmouse::cmd_set_pointer_speed,
         ])
         .run(tauri::generate_context!())
         .expect("error running tauri application");

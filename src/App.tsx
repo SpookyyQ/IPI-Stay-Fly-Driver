@@ -8,6 +8,7 @@ import PerformanceTab from './components/tabs/PerformanceTab'
 import LightningTab from './components/tabs/LightningTab'
 import ButtonsTab from './components/tabs/ButtonsTab'
 import AdvancedTab from './components/tabs/AdvancedTab'
+import ConfigsTab from './components/tabs/ConfigsTab'
 import OtherTab from './components/tabs/OtherTab'
 import HomeTab from './components/tabs/HomeTab'
 import DevPanel from './components/DevPanel'
@@ -15,7 +16,9 @@ import BackgroundLayer from './components/BackgroundLayer'
 import Toasts from './components/Toasts'
 import UpdateBanner from './components/UpdateBanner'
 import { ipc, StatusInfo, DeviceSettings } from './lib/ipc'
-import { notifyError } from './lib/toast'
+import { notifyError, notifyOk } from './lib/toast'
+import type { ConfigSwitched } from './lib/configs'
+import { listen } from '@tauri-apps/api/event'
 import {
   BackgroundId,
   BG_STORAGE_KEY,
@@ -26,6 +29,7 @@ import {
 
 const DEMO_STATUS: StatusInfo = {
   connected: true,
+  asleep: false,
   battery_percent: 87,
   raw_status: 'demo',
   raw_battery: 'demo',
@@ -42,7 +46,7 @@ const DEMO_SETTINGS: DeviceSettings = {
   waveform_control: false,
   sleep: 6,
   full_power: 0,
-  work_mode: 1,
+  work_mode: 2, // matches the 2000 Hz polling rate above
   rage_time: 6,
   debounce: 8,
   dpi_led_mode: 1,
@@ -59,12 +63,14 @@ export default function App() {
   const [demoMode, setDemoMode] = useState(false)
   const [status, setStatus] = useState<StatusInfo>({
     connected: false,
+    asleep: false,
     battery_percent: 0,
     raw_status: '',
     raw_battery: '',
     last_error: '',
   })
   const [settings, setSettings] = useState<DeviceSettings | null>(null)
+  const [revision, setRevision] = useState(0)
   const [devOpen, setDevOpen] = useState(false)
   const [background, setBackground] = useState<BackgroundId>(() => getStoredBackground())
   const [wallpaper, setWallpaper] = useState<string | null>(() => getStoredWallpaper())
@@ -86,6 +92,13 @@ export default function App() {
       notifyError(t('errors.wallpaperTooLarge'))
     }
   }, [wallpaper, t])
+
+  const changeDemoMode = (enabled: boolean) => {
+    setDemoMode(enabled)
+    // Forget the virtual mouse, so the next poll counts as a fresh connection
+    // and loads the real settings instead of keeping the demo values.
+    if (!enabled) setStatus(prev => ({ ...prev, connected: false, asleep: false, battery_percent: 0 }))
+  }
 
   const pollStatus = useCallback(async () => {
     if (demoMode) {
@@ -109,16 +122,34 @@ export default function App() {
         }
       })
     } catch (e) {
-      setStatus(prev => ({ ...prev, connected: false, last_error: String(e) }))
+      setStatus(prev => ({ ...prev, connected: false, asleep: false, last_error: String(e) }))
     }
   }, [demoMode])
 
   useEffect(() => {
     pollStatus()
     if (demoMode) return
-    const id = setInterval(pollStatus, 5000)
+    // Poll faster while the mouse rests, so waking it shows up right away.
+    const id = setInterval(pollStatus, status.asleep ? 1500 : 5000)
     return () => clearInterval(id)
-  }, [demoMode, pollStatus])
+  }, [demoMode, pollStatus, status.asleep])
+
+  // The mouse got other settings than the tabs show, so read them again.
+  const reloadFromMouse = useCallback(() => {
+    if (demoMode) return
+    ipc.readSettings().then(setSettings).catch(() => {})
+    setRevision(r => r + 1)
+  }, [demoMode])
+
+  useEffect(() => {
+    const unlisten = listen<ConfigSwitched>('profile-switched', ({ payload }) => {
+      reloadFromMouse()
+      notifyOk(payload.profile
+        ? t('configs.switched', { name: payload.profile, game: payload.game })
+        : t('configs.restored'))
+    })
+    return () => { unlisten.then(stop => stop()).catch(() => {}) }
+  }, [reloadFromMouse, t])
 
   useEffect(() => {
     if (demoMode && devOpen) setDevOpen(false)
@@ -142,7 +173,7 @@ export default function App() {
         <TopBar
           status={status}
           demoMode={demoMode}
-          onDemoModeChange={setDemoMode}
+          onDemoModeChange={changeDemoMode}
           background={background}
           onBackgroundChange={setBackground}
           wallpaper={wallpaper}
@@ -161,7 +192,7 @@ export default function App() {
               <HomeTab status={status} demoMode={demoMode} onNavigate={setTab} onRefresh={pollStatus} />
             </div>
             <div className={`tab-panel ${tab === 'buttons' ? 'tab-panel-active' : ''}`}>
-              <ButtonsTab connected={status.connected} demoMode={demoMode} />
+              <ButtonsTab connected={status.connected} demoMode={demoMode} revision={revision} />
             </div>
             <div className={`tab-panel ${tab === 'dpi' ? 'tab-panel-active' : ''}`}>
               <DpiTab connected={status.connected} demoMode={demoMode} initialSettings={settings} />
@@ -170,10 +201,13 @@ export default function App() {
               <LightningTab connected={status.connected} demoMode={demoMode} initialSettings={settings} />
             </div>
             <div className={`tab-panel ${tab === 'performance' ? 'tab-panel-active' : ''}`}>
-              <PerformanceTab connected={status.connected} demoMode={demoMode} initialSettings={settings} />
+              <PerformanceTab connected={status.connected} demoMode={demoMode} batteryPercent={status.battery_percent} initialSettings={settings} />
             </div>
             <div className={`tab-panel ${tab === 'advanced' ? 'tab-panel-active' : ''}`}>
               <AdvancedTab connected={status.connected} demoMode={demoMode} initialSettings={settings} />
+            </div>
+            <div className={`tab-panel ${tab === 'configs' ? 'tab-panel-active' : ''}`}>
+              <ConfigsTab active={tab === 'configs'} connected={status.connected} demoMode={demoMode} demoSettings={DEMO_SETTINGS} revision={revision} onApplied={reloadFromMouse} />
             </div>
             <div className={`tab-panel ${tab === 'other' ? 'tab-panel-active' : ''}`}>
               <OtherTab onReset={() =>
