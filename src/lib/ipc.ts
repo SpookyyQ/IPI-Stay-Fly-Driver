@@ -87,5 +87,6 @@ export const ipc = {
   readSettings: () => invoke<DeviceSettings>('cmd_read_settings'),
   sendRaw: (hexFrame: string) => invoke<string>('cmd_raw', { hexFrame }),
   showMain: () => invoke<void>('cmd_show_main'),
+  hideMain: () => invoke<void>('cmd_hide_main'),
   quit: () => invoke<void>('cmd_quit'),
 }

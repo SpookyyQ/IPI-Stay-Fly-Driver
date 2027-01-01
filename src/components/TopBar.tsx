@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Moon, Minus, MonitorPlay, Square, X, Wifi, WifiOff } from 'lucide-react'
 import { appWindow } from '@tauri-apps/api/window'
-import { StatusInfo } from '../lib/ipc'
+import { ipc, StatusInfo } from '../lib/ipc'
 import ThemePicker from './ThemePicker'
 import BackgroundPicker from './BackgroundPicker'
 import { BackgroundId } from '../lib/backgrounds'
@@ -107,7 +107,7 @@ export default function TopBar({
           <Square size={12} />
         </button>
         <button
-          onClick={() => appWindow.close()}
+          onClick={() => ipc.hideMain()}
           title={t('topbar.close')}
           aria-label={t('topbar.close')}
           className="grid h-8 w-8 place-items-center rounded-lg text-white/50 transition hover:bg-red-500/80 hover:text-white"

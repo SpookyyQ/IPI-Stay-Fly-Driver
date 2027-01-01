@@ -16,6 +16,15 @@ pub fn cmd_show_main(app: tauri::AppHandle) {
     }
 }
 
+/// Send the main window to the system tray. The title bar's X must use this:
+/// `appWindow.close()` destroys the window without a `CloseRequested` event, so
+/// the handler in `main.rs` cannot turn it into a hide and nothing is left to reopen.
+#[tauri::command]
+pub fn cmd_hide_main(app: tauri::AppHandle) -> Result<(), String> {
+    let window = app.get_window("main").ok_or("main window is missing")?;
+    window.hide().map_err(|e| e.to_string())
+}
+
 /// Fully quit the application from the tray flyout.
 #[tauri::command]
 pub fn cmd_quit(app: tauri::AppHandle) {

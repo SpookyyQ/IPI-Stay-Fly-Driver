@@ -7,7 +7,7 @@
   },
   "package": {
     "productName": "IPI STAY FLY Driver",
-    "version": "1.6.0"
+    "version": "1.6.1"
   },
   "tauri": {
     "allowlist": {
@@ -22,7 +22,6 @@
       },
       "window": {
         "all": false,
-        "close": true,
         "minimize": true,
         "maximize": true,
         "unmaximize": true,

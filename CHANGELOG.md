@@ -2,6 +2,17 @@
 
 All notable changes to the IPI STAY FLY Driver are documented in this file.
 
+## [1.6.1] - 2027-01-01
+
+### Fixed
+
+- **"Open Software" in the tray did nothing.** The X in the title bar destroyed
+  the main window instead of hiding it, so neither the tray menu nor a click on
+  the tray icon could bring it back.
+- **The app no longer runs twice.** Starting it again brings the running copy to
+  the front, even from the tray. Two copies used to access the mouse and switch
+  configs at the same time.
+
 ## [1.6.0] - 2026-12-29
 
 ### Added

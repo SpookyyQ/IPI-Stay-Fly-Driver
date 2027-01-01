@@ -5,6 +5,7 @@ mod device;
 mod games;
 mod profiles;
 mod protocol;
+mod single_instance;
 mod winmouse;
 
 use tauri::{
@@ -41,8 +42,14 @@ fn show_main(app: &tauri::AppHandle) {
 }
 
 fn main() {
+    // Starting the app again only brings the running copy to the front.
+    let Some(instance) = single_instance::acquire() else { return };
     tauri::Builder::default()
-        .setup(|app| {
+        .setup(move |app| {
+            let handle = app.handle();
+            instance.listen(move || show_main(&handle));
+            // The lock has to last until the process ends.
+            std::mem::forget(instance);
             let dir = app.path_resolver().app_data_dir().ok_or("no app data folder")?;
             app.manage(profiles::SharedStore::new(profiles::Store::load(dir.join("profiles.json"))));
             profiles::start_watcher(app.handle());
@@ -108,6 +115,7 @@ fn main() {
             commands::cmd_read_buttons,
             commands::cmd_raw,
             commands::cmd_show_main,
+            commands::cmd_hide_main,
             commands::cmd_quit,
             profiles::cmd_profiles,
             profiles::cmd_profile_current,
